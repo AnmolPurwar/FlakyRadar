@@ -8,6 +8,15 @@ signature, and shows the results in a small dashboard. Test target: [SauceDemo](
 
 > Status: **Phase 0 (foundations)**: repo skeleton and design docs. No application code yet.
 
+## Design docs
+
+- [Architecture](docs/architecture.md): components, data flow, scope, limitations
+- [Database schema](docs/schema.md): DDL, rationale, index-to-query map
+- [API contract](docs/api-contract.md): ingest + read endpoints, idempotency, fingerprinting rules
+- [Flakiness metrics](docs/metrics.md): formulas, classification, Wilson ranking, ground-truth validation
+- [Roadmap](docs/roadmap.md): milestones and acceptance criteria per phase
+- [ADRs](docs/adr/README.md): why each major decision was made
+
 ## Modules
 
 | Path | What it is |

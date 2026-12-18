@@ -1,0 +1,81 @@
+# FlakyRadar: Roadmap and acceptance criteria
+
+Approach: **thin vertical slice first**, then widen. CI starts early so nightly data accumulates as soon as possible.
+
+## Milestones
+
+| Milestone | Phases | Outcome | Est. |
+|---|---|---|---|
+| **M1: Walking skeleton** | 1 (5 tests) → 2 → 3 → 4 | A CI run on push produces rows in Postgres | ~3 wks |
+| **M2: Data flowing** | 5 | Hosted API + DB; nightly runs incl. synthetic tests accumulate automatically | ~2 wks |
+| **M3: Insights** | 1 (widen to 15+) → 6 → 7 | Metrics, classification and a 3-page dashboard on live data | ~3 wks |
+| **M4: Story** | 8 | Precision/recall, before/after fix, README + demo | ~1 wk |
+
+**MVP = M1 + M2.** It's a credible project on its own; everything after adds depth.
+
+## Phases and acceptance criteria
+
+### Phase 0: Foundations ✅ in review
+- Repo skeleton (multi-module Maven, wrapper pinned to 3.9.16, JDK 21 enforced), design docs, ADRs.
+- **Done when:** `mvnw validate` is green; docs reviewed and committed.
+
+### Phase 1: Framework core
+- Page Objects (login, inventory, cart, checkout); typed config (file + system-property overrides); ThreadLocal
+  WebDriver; explicit waits only; parallel TestNG; Allure (steps + screenshot on failure).
+- Starts with **5 tests** (M1) and grows to **15+** (M3).
+- **Done when:**
+  - [ ] The suite passes **3 consecutive runs** locally with 4 parallel threads
+  - [ ] No `Thread.sleep` in test code, enforced by an automated check in the build
+  - [ ] A deliberately failing test shows a screenshot in the Allure report
+
+### Phase 2: CI + Selenium Grid
+- GitHub Actions workflow on push; Selenium Grid as a service container; `RemoteWebDriver` selected by config;
+  Allure report published to GitHub Pages.
+- **Done when:**
+  - [ ] A push triggers a green workflow running on the Grid
+  - [ ] The same code runs locally (ChromeDriver) and in CI (Grid), switched only by configuration
+
+### Phase 3: Client library (`flakyradar-client`)
+- Retry analyzer, listener, attempt model, single serialization, JSON file output.
+- **Done when:**
+  - [ ] A retried-then-passed test is recorded as **FAILED (1), PASSED (2)**, not SKIPPED
+  - [ ] With 4 threads, recorded attempts = TestNG's reported attempts (no lost or duplicate records)
+  - [ ] Data-provider invocations are recorded as separate tests (different `parameters`)
+  - [ ] Output JSON matches the [API contract](api-contract.md) (checked by a unit test against a fixture)
+
+### Phase 4: Schema + ingest API
+- Flyway `V1__init.sql`, ingest endpoint, validation, fingerprinting, truncation, idempotency, API-key filter,
+  embedded-Postgres integration tests.
+- **Done when:**
+  - [ ] Flyway V1 applies to an empty database
+  - [ ] Ingesting a fixture produces the **exact expected row counts** in every table
+  - [ ] Replay → `200`, no new rows; changed body, same `runUuid` → `409`; bad key → `401`; invalid → `400` problem+json
+  - [ ] Fingerprinting unit tests: the same failure with different ids/numbers → same fingerprint; different exception → different fingerprint
+  - [ ] ✅ **M1:** a real test run (local and CI) produces rows in Postgres
+
+### Phase 5: Hosting + nightly
+- API deployed to Render (Dockerfile), Neon Postgres, nightly workflow, synthetic flaky tests, secrets in GitHub.
+- **Done when:**
+  - [ ] **7 consecutive nightly runs** ingested into the hosted DB with no manual steps
+  - [ ] No secrets in the repo (API key and DB URL only as GitHub/Render secrets)
+
+### Phase 6: Analytics
+- `v_final_outcome`, metric SQL, classification, Wilson ranking, read endpoints.
+- **Done when:**
+  - [ ] Fixture dataset with hand-computed values (incl. the [worked example](metrics.md#worked-example)): tests assert **every metric and class exactly**
+  - [ ] Edge cases covered: n < 10, all-skipped runs, last-5-failed, synthetic excluded, local runs excluded
+  - [ ] Each read endpoint responds in < 300 ms on 30+ days of data (measured with `EXPLAIN ANALYZE` where it isn't)
+
+### Phase 7: Dashboard
+- React + Vite + TypeScript: Overview (KPIs + top clusters), Flaky tests, Test detail.
+- **Done when:**
+  - [ ] All 3 pages render live hosted data
+  - [ ] Loading, empty and error states are handled
+  - [ ] Deployed and linked from the README
+
+### Phase 8: Polish
+- **Done when:**
+  - [ ] Precision and recall published in [metrics.md §7](metrics.md#7-results-and-limitations)
+  - [ ] Top 3 real flaky tests fixed, with a measured before/after flake rate
+  - [ ] README: architecture diagram, dashboard GIF, how to run, **known limitations**
+  - [ ] 2-minute demo video

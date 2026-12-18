@@ -10,7 +10,39 @@ Spring Boot API backed by PostgreSQL, detects flaky tests with rule-based metric
 signature, and shows the results in a small dashboard. Test target: [SauceDemo](https://www.saucedemo.com).
 
 > Status: **Milestone M1 in progress.** Done: design docs (Phase 0), Selenium framework with 5 tests (Phase 1),
-> CI on Selenium Grid with the Allure report on GitHub Pages (Phase 2). Next: the `flakyradar-client` listener (Phase 3).
+> CI on Selenium Grid with the Allure report on GitHub Pages (Phase 2), `flakyradar-client` attempt-level
+> recording with retries (Phase 3). Next: PostgreSQL schema + ingest API (Phase 4).
+
+## Why attempt-level data matters
+
+The same run of a deliberately failing test, as two tools see it:
+
+| Surefire / standard TestNG report | FlakyRadar |
+|---|---|
+| `Tests run: 3, Failures: 1, Skipped: 2` | attempt **#1 FAILED**, **#2 FAILED**, **#3 FAILED** (each with its exception) |
+
+TestNG reports a retried attempt as *skipped*, so a test that fails and then passes on retry looks perfectly green.
+FlakyRadar records it as **FAILED → PASSED**, which is exactly the signal for flakiness.
+
+## Using `flakyradar-client` in a TestNG suite
+
+```xml
+<listeners>
+    <listener class-name="io.github.anmolpurwar.flakyradar.client.FlakyRadarListener"/>
+</listeners>
+```
+
+That's all the setup: every `@Test` gets a retry analyzer, and every attempt is written to
+`target/flakyradar-results/run-<time>-<uuid>.json` (the [ingest format](docs/api-contract.md)).
+
+| Setting (`-Dflakyradar.<key>` or env `FLAKYRADAR_<KEY>`) | Default |
+|---|---|
+| `max-retries` | `2` (`0` disables retries) |
+| `output-dir` | `target/flakyradar-results` |
+| `environment`, `browser` | none (free-form metadata) |
+| `trigger` | detected: GitHub Actions push/PR → `push`, schedule → `nightly`, manual → `manual`, otherwise `local` |
+
+Mark ground-truth flaky tests with `@Synthetic` so they're excluded from real metrics.
 
 ## Design docs
 

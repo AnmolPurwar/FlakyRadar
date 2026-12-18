@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   flakyradar-client: reusable TestNG library (Phase 3).
-  Retry analyzer + listener that record every attempt and send ONE JSON batch per run to the ingest API
-  (with a local JSON file fallback). Kept separate so any TestNG suite can depend on it, not just e2e-tests.
+
+  Register ONE listener in testng.xml:
+      <listeners><listener class-name="io.github.anmolpurwar.flakyradar.client.FlakyRadarListener"/></listeners>
+  and every @Test gets a retry analyzer, every attempt is recorded, and one JSON report per run is written
+  (later also sent to the API). Kept separate from e2e-tests so any TestNG suite can use it.
+
+  Dependencies are deliberately minimal (TestNG provided by the user's project + Jackson), so adding the
+  library to another project can't drag in surprises.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -18,4 +24,22 @@
     <artifactId>flakyradar-client</artifactId>
     <packaging>jar</packaging>
     <name>FlakyRadar :: Client (TestNG listener)</name>
+
+    <dependencies>
+        <!-- "provided": the project using the library brings its own TestNG; we don't force a version on it -->
+        <dependency>
+            <groupId>org.testng</groupId>
+            <artifactId>testng</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <!-- java.time support (Instant -> "2026-12-18T02:00:00Z") -->
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+        </dependency>
+    </dependencies>
 </project>

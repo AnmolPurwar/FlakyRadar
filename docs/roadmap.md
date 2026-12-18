@@ -39,11 +39,11 @@ Approach: **thin vertical slice first**, then widen. CI starts early so nightly 
 
 ### Phase 3: Client library (`flakyradar-client`)
 - Retry analyzer, listener, attempt model, single serialization, JSON file output.
-- **Done when:**
-  - [ ] A retried-then-passed test is recorded as **FAILED (1), PASSED (2)**, not SKIPPED
-  - [ ] With 4 threads, recorded attempts = TestNG's reported attempts (no lost or duplicate records)
-  - [ ] Data-provider invocations are recorded as separate tests (different `parameters`)
-  - [ ] Output JSON matches the [API contract](api-contract.md) (checked by a unit test against a fixture)
+- **Done when:** *(all met 2026-12-18; 21 client tests, verified to fail when the SKIPPED fix is removed)*
+  - [x] A retried-then-passed test is recorded as **FAILED (1), PASSED (2)**, not SKIPPED
+  - [x] With 4 threads, recorded attempts = TestNG's reported attempts (no lost or duplicate records)
+  - [x] Data-provider invocations are recorded as separate tests (different `parameters`)
+  - [x] Output JSON matches the [API contract](api-contract.md) (checked by a unit test against a fixture)
 
 ### Phase 4: Schema + ingest API
 - Flyway `V1__init.sql`, ingest endpoint, validation, fingerprinting, truncation, idempotency, API-key filter,

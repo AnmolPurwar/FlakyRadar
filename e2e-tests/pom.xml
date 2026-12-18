@@ -40,6 +40,11 @@
             <groupId>io.qameta.allure</groupId>
             <artifactId>allure-testng</artifactId>
         </dependency>
+        <dependency>
+            <!-- Our own library: retries + attempt-level recording (registered in testng.xml) -->
+            <groupId>io.github.anmolpurwar.flakyradar</groupId>
+            <artifactId>flakyradar-client</artifactId>
+        </dependency>
 
         <!-- Test-only -->
         <dependency>
@@ -77,6 +82,9 @@
                     <argLine>-javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"</argLine>
                     <systemPropertyVariables>
                         <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+                        <!-- Run metadata for flakyradar-client (override with -Dflakyradar.max-retries=0 etc.) -->
+                        <flakyradar.environment>saucedemo</flakyradar.environment>
+                        <flakyradar.browser>chrome</flakyradar.browser>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

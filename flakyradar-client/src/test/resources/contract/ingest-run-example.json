@@ -1,0 +1,40 @@
+{
+  "runUuid": "7f3c2a9e-4b1d-4c8e-9a51-0d2f6b7e8c13",
+  "ciRunId": "12345678",
+  "trigger": "nightly",
+  "gitSha": "2af9a59",
+  "branch": "main",
+  "environment": "saucedemo",
+  "browser": "chrome",
+  "parallelThreads": 4,
+  "maxRetries": 2,
+  "startedAt": "2026-12-18T02:00:00Z",
+  "finishedAt": "2026-12-18T02:06:41Z",
+  "executions": [
+    {
+      "className": "io.github.anmolpurwar.flakyradar.e2e.CheckoutTest",
+      "methodName": "completeOrder",
+      "parameters": [],
+      "synthetic": false,
+      "attemptNumber": 1,
+      "status": "FAILED",
+      "startedAt": "2026-12-18T02:01:10Z",
+      "durationMs": 15234,
+      "threadName": "TestNG-3",
+      "exceptionType": "org.openqa.selenium.TimeoutException",
+      "message": "Expected condition failed: waiting for visibility of By.id: finish (tried for 10 second(s) with 500 milliseconds interval)",
+      "stackTrace": "org.openqa.selenium.TimeoutException: Expected condition failed: ...\n\tat io.github.anmolpurwar.flakyradar.e2e.pages.CheckoutPage.finish(CheckoutPage.java:42)\n\t..."
+    },
+    {
+      "className": "io.github.anmolpurwar.flakyradar.e2e.CheckoutTest",
+      "methodName": "completeOrder",
+      "parameters": [],
+      "synthetic": false,
+      "attemptNumber": 2,
+      "status": "PASSED",
+      "startedAt": "2026-12-18T02:01:26Z",
+      "durationMs": 4120,
+      "threadName": "TestNG-3"
+    }
+  ]
+}

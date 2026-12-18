@@ -25,7 +25,10 @@ public abstract class BaseTest {
     @AfterMethod(alwaysRun = true)
     public void closeBrowser(ITestResult result) {
         try {
-            if (result.getStatus() == ITestResult.FAILURE) {
+            // A retried attempt reaches here as SKIP + wasRetried() (TestNG quirk), but it failed: screenshot it too
+            boolean failed = result.getStatus() == ITestResult.FAILURE
+                    || (result.getStatus() == ITestResult.SKIP && result.wasRetried());
+            if (failed) {
                 Screenshots.attach("Screenshot on failure");
             }
         } finally {

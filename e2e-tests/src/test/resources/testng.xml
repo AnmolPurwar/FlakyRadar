@@ -5,6 +5,11 @@
 -->
 <suite name="FlakyRadar E2E" parallel="methods" thread-count="4">
 
+    <!-- FlakyRadar: retries failed tests (default 2x) and records EVERY attempt to target/flakyradar-results/ -->
+    <listeners>
+        <listener class-name="io.github.anmolpurwar.flakyradar.client.FlakyRadarListener"/>
+    </listeners>
+
     <test name="SauceDemo UI">
         <groups>
             <run>

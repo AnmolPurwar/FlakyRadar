@@ -52,6 +52,8 @@
         <aspectj.version>1.9.27</aspectj.version>
         <archunit.version>1.5.1</archunit.version>
         <slf4j.version>2.0.20</slf4j.version>
+        <!-- Jackson 2.x (not 3.x) in the client: it's what nearly every Java project already uses, so no clashes -->
+        <jackson.version>2.23.1</jackson.version>
     </properties>
 
     <!--
@@ -67,6 +69,19 @@
                 <version>${allure.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- Our own modules, so e2e-tests can depend on flakyradar-client without repeating the version -->
+            <dependency>
+                <groupId>io.github.anmolpurwar.flakyradar</groupId>
+                <artifactId>flakyradar-client</artifactId>
+                <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.seleniumhq.selenium</groupId>

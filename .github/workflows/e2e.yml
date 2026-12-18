@@ -1,0 +1,105 @@
+# E2E suite on every push and pull request.
+#
+# Runs the Selenium tests against Selenium Grid (a service container: ADR-0006), uploads the raw Allure results,
+# and on pushes to main publishes the Allure report to GitHub Pages (ADR-0008).
+
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the older, still-running build (saves CI minutes)
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: UI tests on Selenium Grid
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      selenium:
+        # Grid version matches the Selenium client (4.55.0); date-stamped tag = reproducible image
+        image: selenium/standalone-chrome:4.55.0-20261212
+        ports:
+          - 4444:4444
+        env:
+          # 4 sessions so the 4 parallel TestNG threads each get a browser
+          SE_NODE_MAX_SESSIONS: "4"
+          SE_NODE_OVERRIDE_MAX_SESSIONS: "true"
+        # Chrome needs more shared memory than Docker's 64 MB default, or tabs crash randomly (a classic flake source)
+        options: >-
+          --shm-size=2g
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Wait for Selenium Grid
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:4444/status | grep -q '"ready": *true'; then
+              echo "Grid is ready"; exit 0
+            fi
+            sleep 2
+          done
+          echo "Grid did not become ready in 60s"; curl -s http://localhost:4444/status || true; exit 1
+
+      - name: Build and run tests on the Grid
+        env:
+          FR_GRID_URL: http://localhost:4444
+        run: ./mvnw -B verify
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results
+          path: e2e-tests/target/allure-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Build Allure report
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if [ -d e2e-tests/target/allure-results ]; then
+            bash scripts/allure-report.sh site
+          else
+            echo "No Allure results (the build failed before the tests ran)"
+          fi
+
+      - name: Upload report for GitHub Pages
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('site/index.html') != ''
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  publish-report:
+    name: Publish Allure report
+    needs: test
+    # Publish even when tests fail: a failing run's report is the one you most want to see
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

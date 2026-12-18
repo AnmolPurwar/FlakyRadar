@@ -29,3 +29,6 @@ application-local.yml
 # --- OS noise ---
 Thumbs.db
 .DS_Store
+
+# --- Tools downloaded by scripts (e.g. Allure CLI in CI) ---
+.tools/

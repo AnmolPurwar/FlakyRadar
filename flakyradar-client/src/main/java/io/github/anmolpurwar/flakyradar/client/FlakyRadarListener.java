@@ -2,7 +2,9 @@ package io.github.anmolpurwar.flakyradar.client;
 
 import io.github.anmolpurwar.flakyradar.client.model.AttemptStatus;
 import io.github.anmolpurwar.flakyradar.client.model.RunReport;
+import io.github.anmolpurwar.flakyradar.client.sink.FileAndApiSink;
 import io.github.anmolpurwar.flakyradar.client.sink.FileReportSink;
+import io.github.anmolpurwar.flakyradar.client.sink.HttpReportSink;
 import io.github.anmolpurwar.flakyradar.client.sink.ReportSink;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -50,8 +52,17 @@ public class FlakyRadarListener implements IAnnotationTransformer, IExecutionLis
 
     FlakyRadarListener(ClientConfig config, ReportSink sink) {
         this.config = config;
-        this.sink = sink != null ? sink : new FileReportSink(config.outputDir());
+        this.sink = sink != null ? sink : defaultSink(config);
         RetryAnalyzer.setMaxRetries(config.maxRetries());
+    }
+
+    /** Always the file; plus the API when {@code flakyradar.api-url} is set. */
+    static ReportSink defaultSink(ClientConfig config) {
+        ReportSink file = new FileReportSink(config.outputDir());
+        return config.apiUrl()
+                .<ReportSink>map(url -> new FileAndApiSink(file, new HttpReportSink(url, config.apiKey().orElseThrow(
+                        () -> new IllegalStateException("flakyradar.api-url is set but flakyradar.api-key is not")))))
+                .orElse(file);
     }
 
     // --- 1. retries -----------------------------------------------------------------------------------------

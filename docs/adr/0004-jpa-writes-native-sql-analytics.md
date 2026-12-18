@@ -18,3 +18,12 @@ SQL is hard to tune.
 - ➕ It shows both ORM and raw-SQL skills.
 - ➖ Two data-access styles in one codebase, with a clear rule: JPA for writes, SQL for reads.
 - ➖ Native SQL ties analytics to PostgreSQL. That's acceptable, since Postgres is a fixed choice.
+
+## Amendment (2026-12-18, Phase 4)
+Two writes don't fit JPA: the **get-or-create** of `test_case` and `failure_signature`. Two runs ingesting at the same
+time can both try to create the same test case. A JPA "find, then insert if missing" races and fails one of them on
+the UNIQUE constraint. These two writes therefore use one atomic PostgreSQL statement through Spring's `JdbcClient`
+(`SharedRowsDao`):
+`INSERT … ON CONFLICT (natural key) DO UPDATE … RETURNING id`, which always returns the id, new or existing.
+`test_run` and `test_execution` stay JPA. Reads use `JdbcClient` (the modern facade over `NamedParameterJdbcTemplate`),
+with SQL in Java text blocks while the queries are few. Moving it to `.sql` resource files can come with Phase 6.

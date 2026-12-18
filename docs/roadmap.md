@@ -49,11 +49,11 @@ Approach: **thin vertical slice first**, then widen. CI starts early so nightly 
 - Flyway `V1__init.sql`, ingest endpoint, validation, fingerprinting, truncation, idempotency, API-key filter,
   embedded-Postgres integration tests.
 - **Done when:**
-  - [ ] Flyway V1 applies to an empty database
-  - [ ] Ingesting a fixture produces the **exact expected row counts** in every table
-  - [ ] Replay → `200`, no new rows; changed body, same `runUuid` → `409`; bad key → `401`; invalid → `400` problem+json
-  - [ ] Fingerprinting unit tests: the same failure with different ids/numbers → same fingerprint; different exception → different fingerprint
-  - [ ] ✅ **M1:** a real test run (local and CI) produces rows in Postgres
+  - [x] Flyway V1 applies to an empty database
+  - [x] Ingesting a fixture produces the **exact expected row counts** in every table
+  - [x] Replay → `200`, no new rows; changed body, same `runUuid` → `409`; bad key → `401`; invalid → `400` problem+json
+  - [x] Fingerprinting unit tests: the same failure with different ids/numbers → same fingerprint; different exception → different fingerprint
+  - [x] ✅ **M1:** a real test run (local and CI) produces rows in Postgres
 
 ### Phase 5: Hosting + nightly
 - API deployed to Render (Dockerfile), Neon Postgres, nightly workflow, synthetic flaky tests, secrets in GitHub.

@@ -9,9 +9,11 @@ A Selenium 4 + TestNG framework that records its own execution history at the *a
 Spring Boot API backed by PostgreSQL, detects flaky tests with rule-based metrics, clusters failures by
 signature, and shows the results in a small dashboard. Test target: [SauceDemo](https://www.saucedemo.com).
 
-> Status: **Milestone M1 in progress.** Done: design docs (Phase 0), Selenium framework with 5 tests (Phase 1),
+> Status: **Milestone M1 reached.** Every CI run sends its attempt-level results through the ingest API into
+> PostgreSQL, and the workflow checks the stored rows. Done: design docs (Phase 0), Selenium framework (Phase 1),
 > CI on Selenium Grid with the Allure report on GitHub Pages (Phase 2), `flakyradar-client` attempt-level
-> recording with retries (Phase 3). Next: PostgreSQL schema + ingest API (Phase 4).
+> recording with retries (Phase 3), Flyway schema + idempotent ingest API (Phase 4).
+> Next: hosting + nightly runs (Phase 5).
 
 ## Why attempt-level data matters
 
@@ -41,6 +43,7 @@ That's all the setup: every `@Test` gets a retry analyzer, and every attempt is 
 | `output-dir` | `target/flakyradar-results` |
 | `environment`, `browser` | none (free-form metadata) |
 | `trigger` | detected: GitHub Actions push/PR → `push`, schedule → `nightly`, manual → `manual`, otherwise `local` |
+| `api-url`, `api-key` | none. When `api-url` is set, the run is **also** POSTed to the API (the file is always written) |
 
 Mark ground-truth flaky tests with `@Synthetic` so they're excluded from real metrics.
 
@@ -82,6 +85,22 @@ environment variable `FR_KEY_NAME` (e.g. `FR_GRID_URL`).
 
 **Allure report (Windows):** after a test run, `powershell -ExecutionPolicy Bypass -File scripts\allure-report.ps1`
 builds and opens a single-file report.
+
+**Ingest API (local):** needs a PostgreSQL database `flakyradar` (owner/password `flakyradar`). Create it once with
+`psql -U postgres -f scripts/create-local-db.sql`, then:
+
+```powershell
+$env:FLAKYRADAR_API_KEY = "dev-key"
+mvnw.cmd package -pl flakyradar-api -am -DskipTests
+java -jar flakyradar-api\target\flakyradar-api-0.1.0-SNAPSHOT.jar        # http://localhost:8085/actuator/health
+
+# second terminal: run the UI suite and send the results to the API
+$env:FLAKYRADAR_API_URL = "http://localhost:8085"; $env:FLAKYRADAR_API_KEY = "dev-key"
+mvnw.cmd test -pl e2e-tests
+```
+
+Flyway creates the tables on startup. API tests (`mvnw.cmd test -pl flakyradar-api`) need no database: they start
+an embedded PostgreSQL 16.
 
 **Reporting demo:** a deliberately failing test (excluded by default) shows the screenshot-on-failure attachment:
 `mvnw.cmd clean test -pl e2e-tests -Dtestng.suite=src/test/resources/testng-demo-failure.xml`

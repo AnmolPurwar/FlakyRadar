@@ -1,0 +1,39 @@
+# FlakyRadar API configuration.
+# Every value can be overridden by an environment variable (Spring relaxed binding), e.g.
+#   SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD, FLAKYRADAR_API_KEY.
+
+server:
+  port: 8085
+
+spring:
+  application:
+    name: flakyradar-api
+  datasource:
+    # Local development defaults (scripts/create-local-db.sql creates this database and user).
+    # Not secrets: they only work on localhost. Real environments set SPRING_DATASOURCE_* variables.
+    url: jdbc:postgresql://localhost:5432/flakyradar
+    username: flakyradar
+    password: flakyradar
+  jpa:
+    # Flyway owns the schema; Hibernate must never create or change tables
+    hibernate:
+      ddl-auto: none
+    # Don't keep DB connections open while JSON is written to the client
+    open-in-view: false
+  flyway:
+    locations: classpath:db/migration
+
+flakyradar:
+  # REQUIRED, no default: set FLAKYRADAR_API_KEY. The app refuses to start without it.
+  api-key:
+  max-payload-bytes: 5242880        # 5 MB
+  stack-trace-max-bytes: 8192       # 8 KB (docs/schema.md)
+  fingerprint:
+    app-packages:
+      - io.github.anmolpurwar.flakyradar.e2e
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

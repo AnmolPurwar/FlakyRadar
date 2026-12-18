@@ -54,6 +54,11 @@
         <slf4j.version>2.0.20</slf4j.version>
         <!-- Jackson 2.x (not 3.x) in the client: it's what nearly every Java project already uses, so no clashes -->
         <jackson.version>2.23.1</jackson.version>
+        <!-- API (Phase 4). Spring Boot 4.2 manages Hibernate, Flyway, the PostgreSQL driver, Jackson 3, JUnit. -->
+        <spring-boot.version>4.2.1</spring-boot.version>
+        <zonky-embedded-postgres.version>2.2.3</zonky-embedded-postgres.version>
+        <!-- Embedded PostgreSQL binaries: same major version (16) as local + hosted databases (ADR-0005) -->
+        <zonky-postgres-binaries.version>16.16.0</zonky-postgres-binaries.version>
     </properties>
 
     <!--

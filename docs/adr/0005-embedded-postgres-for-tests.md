@@ -17,3 +17,10 @@ test JVM, for API integration and SQL tests, both locally and in CI.
 - ➖ The embedded binary's version must be pinned to match production (PostgreSQL 16).
 - ➖ Less common than Testcontainers. If Docker becomes available, switching is a small, isolated change
   (one test base class) and would be recorded as a new ADR.
+
+## Amendment (2026-12-18, Phase 4)
+- Versions are pinned with `embedded-postgres-binaries-bom` **16.16.0**, matching the PostgreSQL 16 used locally and in CI.
+- Zonky unpacks the binaries to the OS temp directory by default. On a Windows account with a space in its name
+  (`C:\Users\FIRST LAST\…`), PostgreSQL's tools fail on that path. Tests therefore call
+  `setOverrideWorkingDirectory("target/embedded-postgres")`.
+- One server per test JVM (a static holder in `EmbeddedPostgresSupport`); tables are truncated between tests.

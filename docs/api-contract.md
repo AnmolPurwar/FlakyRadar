@@ -200,7 +200,7 @@ Run metadata plus counts: `{ runUuid, trigger, gitSha, branch, startedAt, finish
 | `normalized_message` | Lower-case the message, then replace UUIDs and hex ids → `<ID>`, quoted strings → `<STR>`, numbers → `<N>`, collapse whitespace, and keep the first 500 chars. Selenium's appended "Build info / System info / Driver info" block is removed first. |
 | `top_app_frame` | First stack frame whose class starts with a configured app package (`flakyradar.fingerprint.app-packages`, default `io.github.anmolpurwar.flakyradar.e2e`), without the line number |
 | `fingerprint` | SHA-256 of `exception_type + "\n" + normalized_message + "\n" + top_app_frame` |
-| `category` | `TimeoutException` → `TIMEOUT`; `StaleElementReferenceException` → `STALE_ELEMENT`; `NoSuchElementException` → `NO_SUCH_ELEMENT`; `AssertionError` → `ASSERTION`; `SessionNotCreatedException`, `UnreachableBrowserException`, `NoSuchSessionException`, connection errors → `INFRASTRUCTURE`; anything else → `OTHER` (subclasses map like their parent) |
+| `category` | `TimeoutException` → `TIMEOUT`; `StaleElementReferenceException` → `STALE_ELEMENT`; `NoSuchElementException` → `NO_SUCH_ELEMENT`; `AssertionError` → `ASSERTION`; `SessionNotCreatedException`, `UnreachableBrowserException`, `NoSuchSessionException`, connection errors → `INFRASTRUCTURE`; anything else → `OTHER`. Decided from the exception's class **name** (the server never loads test classes), so a custom subclass is `OTHER` unless its name ends in `TimeoutException` |
 | `stack_trace` | Truncated to 8 KB (8192 UTF-8 bytes, cut at a line boundary) with `stack_trace_truncated = true` |
 
 Line numbers are excluded from the fingerprint so that a small edit in the page object doesn't split one cluster in two.

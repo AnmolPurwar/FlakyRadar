@@ -1,7 +1,10 @@
 # E2E suite on every push and pull request.
 #
-# Runs the Selenium tests against Selenium Grid (a service container: ADR-0006), uploads the raw Allure results,
-# and on pushes to main publishes the Allure report to GitHub Pages (ADR-0008).
+# 1. Builds and tests flakyradar-client and flakyradar-api (API tests use embedded PostgreSQL: ADR-0005).
+# 2. Starts the API against a PostgreSQL service container, with a one-time random API key.
+# 3. Runs the Selenium tests on Selenium Grid (ADR-0006); flakyradar-client posts every attempt to the API.
+# 4. Checks the rows in PostgreSQL and that a replay is idempotent: the milestone M1 proof, on every push.
+# 5. On pushes to main, publishes the Allure report to GitHub Pages (ADR-0008).
 
 name: e2e
 
@@ -21,9 +24,9 @@ permissions:
 
 jobs:
   test:
-    name: UI tests on Selenium Grid
+    name: UI tests on Selenium Grid -> API -> PostgreSQL
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     services:
       selenium:
@@ -38,6 +41,21 @@ jobs:
         # Chrome needs more shared memory than Docker's 64 MB default, or tabs crash randomly (a classic flake source)
         options: >-
           --shm-size=2g
+
+      postgres:
+        image: postgres:16
+        ports:
+          - 5432:5432
+        env:
+          # Throwaway database that lives only for this job: these are not secrets
+          POSTGRES_USER: flakyradar
+          POSTGRES_PASSWORD: flakyradar
+          POSTGRES_DB: flakyradar
+        options: >-
+          --health-cmd "pg_isready -U flakyradar"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - uses: actions/checkout@v7
@@ -59,10 +77,59 @@ jobs:
           done
           echo "Grid did not become ready in 60s"; curl -s http://localhost:4444/status || true; exit 1
 
-      - name: Build and run tests on the Grid
+      - name: Build and test client + API
+        run: ./mvnw -B install -pl flakyradar-client,flakyradar-api -am
+
+      - name: Start the API
+        run: |
+          # A fresh random key per job, masked in logs; the API and the tests both read it from the environment
+          key=$(openssl rand -hex 16)
+          echo "::add-mask::$key"
+          echo "FLAKYRADAR_API_KEY=$key" >> "$GITHUB_ENV"
+          FLAKYRADAR_API_KEY=$key nohup java -jar flakyradar-api/target/flakyradar-api-*.jar > api.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:8085/actuator/health | grep -q '"UP"'; then
+              echo "API is up"; exit 0
+            fi
+            sleep 2
+          done
+          echo "API did not start in 120s"; cat api.log; exit 1
+
+      - name: Run UI tests on the Grid (results posted to the API)
         env:
           FR_GRID_URL: http://localhost:4444
-        run: ./mvnw -B verify
+          FLAKYRADAR_API_URL: http://localhost:8085
+        run: ./mvnw -B verify -pl e2e-tests
+
+      - name: Check the run reached PostgreSQL (M1)
+        env:
+          PGHOST: localhost
+          PGUSER: flakyradar
+          PGPASSWORD: flakyradar
+          PGDATABASE: flakyradar
+        run: |
+          psql -c "SELECT trigger, git_sha, branch, ci_run_id, (SELECT count(*) FROM test_execution) AS attempts FROM test_run"
+          runs=$(psql -tAc "SELECT count(*) FROM test_run WHERE ci_run_id = '${{ github.run_id }}'")
+          attempts=$(psql -tAc "SELECT count(*) FROM test_execution")
+          [ "$runs" = 1 ] || { echo "expected 1 run for this CI run, found $runs"; exit 1; }
+          [ "$attempts" -ge 6 ] || { echo "expected at least 6 attempts, found $attempts"; exit 1; }
+
+          # Re-sending the identical file must be a no-op (200, nothing new stored)
+          file=$(ls e2e-tests/target/flakyradar-results/run-*.json | head -1)
+          status=$(curl -s -o /dev/null -w "%{http_code}" -H "Content-Type: application/json" \
+            -H "X-API-Key: $FLAKYRADAR_API_KEY" --data-binary "@$file" http://localhost:8085/api/v1/runs)
+          [ "$status" = 200 ] || { echo "replay returned $status, expected 200"; exit 1; }
+          [ "$(psql -tAc "SELECT count(*) FROM test_execution")" = "$attempts" ] || { echo "replay stored rows"; exit 1; }
+          echo "M1 OK: 1 run, $attempts attempts stored; replay was idempotent"
+
+      - name: Upload API log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-log
+          path: api.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload Allure results
         if: always()
@@ -74,7 +141,7 @@ jobs:
           retention-days: 14
 
       - name: Upload FlakyRadar run report
-        # The attempt-level JSON written by flakyradar-client (sent to the API from Phase 4/5 on)
+        # The attempt-level JSON written by flakyradar-client (also posted to the API above)
         if: always()
         uses: actions/upload-artifact@v7
         with:

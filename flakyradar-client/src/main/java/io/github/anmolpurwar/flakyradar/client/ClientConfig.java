@@ -17,6 +17,8 @@ import java.util.function.Function;
  *   <tr><td>environment</td><td>(none)</td><td>Free-form, e.g. "saucedemo"</td></tr>
  *   <tr><td>browser</td><td>(none)</td><td>Free-form, e.g. "chrome"</td></tr>
  *   <tr><td>trigger</td><td>detected</td><td>push / nightly / manual / local</td></tr>
+ *   <tr><td>api-url</td><td>(none)</td><td>FlakyRadar API base URL; unset = file only</td></tr>
+ *   <tr><td>api-key</td><td>(none)</td><td>Sent as X-API-Key; required when api-url is set</td></tr>
  * </table>
  *
  * <p>Reads from injectable sources so tests can supply their own values instead of mutating global state.
@@ -75,6 +77,15 @@ public final class ClientConfig {
 
     public Optional<String> trigger() {
         return get("trigger");
+    }
+
+    /** Base URL of the FlakyRadar API, e.g. http://localhost:8085. When unset, results only go to the file. */
+    public Optional<String> apiUrl() {
+        return get("api-url");
+    }
+
+    public Optional<String> apiKey() {
+        return get("api-key");
     }
 
     /** Raw environment lookup, used for CI detection (GITHUB_* variables). */

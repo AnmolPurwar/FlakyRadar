@@ -14,6 +14,12 @@ Maven or JDK happens to be installed.
 - **`.gitattributes`:** LF in the repository; CRLF kept for `.cmd/.bat/.ps1`; LF forced for `mvnw` and `*.sh`.
 - Project path without spaces (`C:\dev\flakyradar`), because some tools break on spaces.
 
+### Amendment (Phase 1, 2026-12-18): Surefire pinned to 3.5.x
+Surefire 3.6.0+ runs TestNG on the JUnit Platform and rejects `suiteXmlFiles`, so `testng.xml` can't be used.
+Suite XML is the standard TestNG way to configure parallelism, groups and listeners, so Surefire is pinned to
+**3.5.6** (the newest 3.5.x). Revisit if 3.5.x stops receiving fixes; the alternative is moving parallel/group
+config into Surefire properties.
+
 ## Consequences
 - ➕ `git clone` + `mvnw verify` works anywhere with JDK 21; wrong JDKs fail fast with a clear message.
 - ➕ No line-ending bugs between Windows and Linux (e.g. `\r: command not found`).

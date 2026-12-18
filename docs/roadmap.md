@@ -24,9 +24,10 @@ Approach: **thin vertical slice first**, then widen. CI starts early so nightly 
   WebDriver; explicit waits only; parallel TestNG; Allure (steps + screenshot on failure).
 - Starts with **5 tests** (M1) and grows to **15+** (M3).
 - **Done when:**
-  - [ ] The suite passes **3 consecutive runs** locally with 4 parallel threads
-  - [ ] No `Thread.sleep` in test code, enforced by an automated check in the build
-  - [ ] A deliberately failing test shows a screenshot in the Allure report
+  - [x] The suite passes **3 consecutive runs** locally with 4 parallel threads *(M1 slice, 5 tests, 2026-12-18; re-check at 15+)*
+  - [x] No `Thread.sleep` in test code, enforced by an automated check in the build (ArchUnit `NoSleepRuleTest`; verified to fail on a planted sleep)
+  - [x] A deliberately failing test shows a screenshot in the Allure report (`testng-demo-failure.xml`)
+  - [ ] Widened to 15+ tests (M3)
 
 ### Phase 2: CI + Selenium Grid
 - GitHub Actions workflow on push; Selenium Grid as a service container; `RemoteWebDriver` selected by config;

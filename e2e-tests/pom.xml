@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   e2e-tests: Selenium 4 + TestNG suite against SauceDemo (Phase 1).
-  Page Objects, config, ThreadLocal driver, parallel runs. Uses flakyradar-client to report its own history.
+
+  Layout:
+    src/main/java  = the framework (config, driver, page objects, Allure helpers). Reusable, no test logic.
+    src/test/java  = the tests themselves + architecture rules.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -17,4 +20,66 @@
     <artifactId>e2e-tests</artifactId>
     <packaging>jar</packaging>
     <name>FlakyRadar :: E2E tests (SauceDemo)</name>
+
+    <properties>
+        <!-- Which TestNG suite to run. Override with: -Dtestng.suite=src/test/resources/testng-demo-failure.xml -->
+        <testng.suite>src/test/resources/testng.xml</testng.suite>
+    </properties>
+
+    <dependencies>
+        <!-- Framework code (src/main) uses these, so they're compile scope -->
+        <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-java</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.testng</groupId>
+            <artifactId>testng</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-testng</artifactId>
+        </dependency>
+
+        <!-- Test-only -->
+        <dependency>
+            <!-- Declared so Maven downloads it; Surefire loads it as a -javaagent (see argLine below) -->
+            <groupId>org.aspectj</groupId>
+            <artifactId>aspectjweaver</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- Logging backend for libraries that use SLF4J (Allure, ArchUnit); without it they print a warning -->
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <suiteXmlFiles>
+                        <suiteXmlFile>${testng.suite}</suiteXmlFile>
+                    </suiteXmlFiles>
+                    <!--
+                      AspectJ weaver as a Java agent: it intercepts methods annotated with Allure's @Step and @Attachment
+                      and records them in the report. Quoted because the local repo path contains a space on this machine.
+                    -->
+                    <argLine>-javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"</argLine>
+                    <systemPropertyVariables>
+                        <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

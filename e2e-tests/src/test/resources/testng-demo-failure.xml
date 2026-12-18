@@ -1,0 +1,14 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Runs only the deliberately failing test, to demonstrate screenshot-on-failure in Allure. Expected to FAIL. -->
+<suite name="FlakyRadar reporting demo">
+    <test name="Demo failure">
+        <groups>
+            <run>
+                <include name="demo-failure"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="io.github.anmolpurwar.flakyradar.e2e.tests.DemoFailureTest"/>
+        </classes>
+    </test>
+</suite>

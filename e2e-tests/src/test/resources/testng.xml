@@ -1,0 +1,24 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Default suite. parallel="methods" + thread-count="4": up to 4 test methods (4 browsers) at once.
+  Safe because each thread has its own WebDriver (DriverManager) and tests share no state.
+-->
+<suite name="FlakyRadar E2E" parallel="methods" thread-count="4">
+
+    <test name="SauceDemo UI">
+        <groups>
+            <run>
+                <exclude name="demo-failure"/>
+            </run>
+        </groups>
+        <packages>
+            <package name="io.github.anmolpurwar.flakyradar.e2e.tests"/>
+        </packages>
+    </test>
+
+    <test name="Architecture rules">
+        <classes>
+            <class name="io.github.anmolpurwar.flakyradar.e2e.arch.NoSleepRuleTest"/>
+        </classes>
+    </test>
+</suite>

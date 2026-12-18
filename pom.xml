@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  FlakyRadar parent POM (aggregator + shared build settings).
+
+  Why a parent POM:
+  - "Aggregator": lists the modules, so one `mvnw verify` at the root builds everything in the right order.
+  - "Parent": child modules inherit Java version, encoding and plugin versions from here, so they stay consistent.
+
+  Dependency versions (Selenium, TestNG, Spring Boot, ...) are added in the phase that first needs them, not up front.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- groupId based on the GitHub account: a common convention for personal open-source projects -->
+    <groupId>io.github.anmolpurwar.flakyradar</groupId>
+    <artifactId>flakyradar-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>FlakyRadar</name>
+    <description>Selenium test health and flakiness analytics platform</description>
+
+    <modules>
+        <!-- Order doesn't matter: Maven sorts modules by their dependencies (the "reactor"). -->
+        <module>flakyradar-client</module>
+        <module>e2e-tests</module>
+        <module>flakyradar-api</module>
+    </modules>
+
+    <properties>
+        <!-- `release` (not source/target) also restricts the JDK API to Java 21, so code can't use newer APIs by accident -->
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <!-- Plugin versions pinned so builds are reproducible on this laptop and in CI -->
+        <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
+        <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
+    </properties>
+
+    <build>
+        <pluginManagement>
+            <!-- pluginManagement = versions/config only; a module gets a plugin when it actually uses it -->
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <!--
+              Enforcer fails the build early with a clear message if someone builds with the wrong JDK or Maven
+              (e.g. a terminal still pointing at the old Java 18), instead of a confusing compile error later.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>${maven-enforcer-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>enforce-toolchain</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[21,)</version>
+                                    <message>FlakyRadar needs JDK 21+. Check JAVA_HOME (open a new terminal after installing).</message>
+                                </requireJavaVersion>
+                                <requireMavenVersion>
+                                    <version>[3.9,)</version>
+                                </requireMavenVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

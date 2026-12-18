@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  e2e-tests: Selenium 4 + TestNG suite against SauceDemo (Phase 1).
+  Page Objects, config, ThreadLocal driver, parallel runs. Uses flakyradar-client to report its own history.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.anmolpurwar.flakyradar</groupId>
+        <artifactId>flakyradar-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>e2e-tests</artifactId>
+    <packaging>jar</packaging>
+    <name>FlakyRadar :: E2E tests (SauceDemo)</name>
+</project>

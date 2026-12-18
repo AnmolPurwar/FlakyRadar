@@ -1,0 +1,31 @@
+# --- Build output ---
+target/
+*.class
+dashboard/dist/
+
+# --- IDEs ---
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# --- Node (dashboard, Phase 7) ---
+node_modules/
+
+# --- Test run artifacts ---
+# Local JSON fallback written by flakyradar-client when the API is unreachable
+flakyradar-results/
+test-output/
+screenshots/
+*.log
+
+# --- Secrets / local env (API keys, DB passwords) ---
+.env
+.env.*
+!.env.example
+application-local.yml
+
+# --- OS noise ---
+Thumbs.db
+.DS_Store

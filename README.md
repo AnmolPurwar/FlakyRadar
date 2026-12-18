@@ -1,12 +1,16 @@
 # FlakyRadar
 
+[![e2e](https://github.com/AnmolPurwar/FlakyRadar/actions/workflows/e2e.yml/badge.svg)](https://github.com/AnmolPurwar/FlakyRadar/actions/workflows/e2e.yml)
+[![Allure report](https://img.shields.io/badge/Allure-latest%20report-orange)](https://anmolpurwar.github.io/FlakyRadar/)
+
 **Intelligent Selenium test health and flakiness analytics.**
 
 A Selenium 4 + TestNG framework that records its own execution history at the *attempt* level, sends it to a
 Spring Boot API backed by PostgreSQL, detects flaky tests with rule-based metrics, clusters failures by
 signature, and shows the results in a small dashboard. Test target: [SauceDemo](https://www.saucedemo.com).
 
-> Status: **Phase 0 (foundations)**: repo skeleton and design docs. No application code yet.
+> Status: **Milestone M1 in progress.** Done: design docs (Phase 0), Selenium framework with 5 tests (Phase 1),
+> CI on Selenium Grid with the Allure report on GitHub Pages (Phase 2). Next: the `flakyradar-client` listener (Phase 3).
 
 ## Design docs
 

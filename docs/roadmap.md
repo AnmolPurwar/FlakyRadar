@@ -33,8 +33,9 @@ Approach: **thin vertical slice first**, then widen. CI starts early so nightly 
 - GitHub Actions workflow on push; Selenium Grid as a service container; `RemoteWebDriver` selected by config;
   Allure report published to GitHub Pages.
 - **Done when:**
-  - [ ] A push triggers a green workflow running on the Grid
-  - [ ] The same code runs locally (ChromeDriver) and in CI (Grid), switched only by configuration
+  - [x] A push triggers a green workflow running on the Grid *(first run green, 2026-12-18; Grid log shows one session per test)*
+  - [x] The same code runs locally (ChromeDriver) and in CI (Grid), switched only by configuration (`FR_GRID_URL`)
+  - [x] Allure report published to GitHub Pages on every push to `main`, also when tests fail
 
 ### Phase 3: Client library (`flakyradar-client`)
 - Retry analyzer, listener, attempt model, single serialization, JSON file output.

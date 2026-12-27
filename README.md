@@ -13,7 +13,9 @@ signature, and shows the results in a small dashboard. Test target: [SauceDemo](
 > PostgreSQL, and the workflow checks the stored rows. Done: design docs (Phase 0), Selenium framework (Phase 1),
 > CI on Selenium Grid with the Allure report on GitHub Pages (Phase 2), `flakyradar-client` attempt-level
 > recording with retries (Phase 3), Flyway schema + idempotent ingest API (Phase 4).
-> In progress: hosting on Render + Neon with nightly runs (Phase 5, [deployment guide](docs/deployment.md)).
+> Analytics API done (Phase 6): flake rate, flip rate, hard-failure rate, retry cost, classification and
+> Wilson ranking, all verified against hand-computed fixtures. Waiting on: Render + Neon setup so nightly data
+> accumulates (Phase 5, [deployment guide](docs/deployment.md)). Next: dashboard (Phase 7).
 
 ## Why attempt-level data matters
 

@@ -69,9 +69,9 @@ Approach: **thin vertical slice first**, then widen. CI starts early so nightly 
 ### Phase 6: Analytics
 - `v_final_outcome`, metric SQL, classification, Wilson ranking, read endpoints.
 - **Done when:**
-  - [ ] Fixture dataset with hand-computed values (incl. the [worked example](metrics.md#worked-example)): tests assert **every metric and class exactly**
-  - [ ] Edge cases covered: n < 10, all-skipped runs, last-5-failed, synthetic excluded, local runs excluded
-  - [ ] Each read endpoint responds in < 300 ms on 30+ days of data (measured with `EXPLAIN ANALYZE` where it isn't)
+  - [x] Fixture dataset with hand-computed values (incl. the [worked example](metrics.md#worked-example)): tests assert **every metric and class exactly**
+  - [x] Edge cases covered: n < 10, all-skipped runs, last-5-failed, synthetic excluded, local runs excluded
+  - [x] Each read endpoint responds in < 300 ms on 30+ days of data (measured with `EXPLAIN ANALYZE` where it isn't)
 
 ### Phase 7: Dashboard
 - React + Vite + TypeScript: Overview (KPIs + top clusters), Flaky tests, Test detail.

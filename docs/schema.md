@@ -81,6 +81,9 @@ CREATE TABLE test_execution (
 );
 
 CREATE INDEX ix_exec_case_run  ON test_execution (test_case_id, run_id);
+-- V2 (Phase 6): run_started_at timestamptz NOT NULL = copy of test_run.started_at, plus:
+CREATE INDEX ix_exec_case_recent ON test_execution (test_case_id, run_started_at DESC, run_id DESC, attempt_number DESC)
+    INCLUDE (status);
 CREATE INDEX ix_exec_signature ON test_execution (failure_signature_id) WHERE failure_signature_id IS NOT NULL;
 CREATE INDEX ix_run_started    ON test_run (started_at DESC);
 
@@ -114,7 +117,8 @@ ORDER  BY e.run_id, e.test_case_id, e.attempt_number DESC;
 
 | Index | Serves |
 |---|---|
-| `ix_exec_case_run (test_case_id, run_id)` | Every per-test metric: "this test's attempts in its last N runs" |
+| `ix_exec_case_recent (test_case_id, run_started_at DESC, run_id DESC, attempt_number DESC) INCLUDE (status)` | Every per-test metric: an index-only walk of "this test's newest runs, highest attempt first" that stops after N runs ([ADR-0012](adr/0012-per-test-window-index.md)) |
+| `ix_exec_case_run (test_case_id, run_id)` | Retry-cost join and one test's history |
 | `ix_exec_signature` (partial) | Failure clusters: attempts per signature |
 | `ix_run_started` | "Last N CI runs" windows and the run list |
 | `UNIQUE (run_id, test_case_id, attempt_number)` | Also speeds up `v_final_outcome` (`DISTINCT ON` over the same columns) |

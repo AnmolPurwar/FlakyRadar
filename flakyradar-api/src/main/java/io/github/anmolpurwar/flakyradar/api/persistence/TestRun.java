@@ -59,6 +59,10 @@ public class TestRun {
         this.finishedAt = finishedAt;
     }
 
+    public Instant getStartedAt() {
+        return startedAt;
+    }
+
     public Long getId() {
         return id;
     }

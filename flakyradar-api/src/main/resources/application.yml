@@ -25,6 +25,10 @@ spring:
     open-in-view: false
   flyway:
     locations: classpath:db/migration
+  mvc:
+    # Framework errors (bad query parameter, unknown enum value, ...) also answer RFC 9457 problem+json
+    problemdetails:
+      enabled: true
 
 flakyradar:
   # REQUIRED, no default: set FLAKYRADAR_API_KEY. The app refuses to start without it.
@@ -34,6 +38,13 @@ flakyradar:
   fingerprint:
     app-packages:
       - io.github.anmolpurwar.flakyradar.e2e
+  # Flakiness classification (docs/metrics.md §3)
+  metrics:
+    window: 30                  # each test's latest N CI runs
+    min-runs: 10                # fewer → INSUFFICIENT_DATA
+    broken-streak: 5            # latest N all FAILED → BROKEN
+    flake-rate-threshold: 0.05  # ≥ → FLAKY
+    flip-rate-threshold: 0.10   # ≥ → FLAKY
 
 management:
   endpoints:

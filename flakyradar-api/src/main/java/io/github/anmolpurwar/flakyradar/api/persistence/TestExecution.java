@@ -35,6 +35,11 @@ public class TestExecution {
     private short attemptNumber;
     private String status;
     private Instant startedAt;
+
+    /** Copy of the run's start time (V2 migration), so per-test "latest runs" can be read from an index. */
+    @Column(name = "run_started_at", nullable = false, updatable = false)
+    private Instant runStartedAt;
+
     private int durationMs;
     private String threadName;
 
@@ -54,6 +59,7 @@ public class TestExecution {
                          int durationMs, String threadName, Long failureSignatureId, String rawException,
                          String rawMessage, String stackTrace, boolean stackTraceTruncated) {
         this.run = run;
+        this.runStartedAt = run.getStartedAt();
         this.testCaseId = testCaseId;
         this.attemptNumber = attemptNumber;
         this.status = status;

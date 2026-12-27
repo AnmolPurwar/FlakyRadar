@@ -7,7 +7,10 @@ Conventions:
 - Timestamps are ISO-8601 in UTC, e.g. `2026-12-18T02:00:00Z`.
 - Errors use **RFC 9457** `application/problem+json`.
 - Paging: `page` (0-based) and `size` (default 20, max 100).
-- `window` = number of most recent **CI runs** per test used for metrics (default 30, max 200).
+- `window` = number of most recent **CI runs** per test used for metrics (default 30, min 2, max 200). For
+  failure clusters and the overview's `runsInWindow`, it's the latest N CI runs of the whole suite.
+- Invalid query parameters (out-of-range numbers, unknown `classification` or `sort`) → `400` problem+json.
+- Paged responses: `{ "page", "size", "totalElements", "items": [...] }`.
 
 ## 1. Authentication
 
@@ -180,9 +183,10 @@ Same metrics as above, plus the run-by-run history (newest first):
   ]
 }
 ```
-`404` if the test doesn't exist.
+`history` holds exactly the runs the metrics counted (CI runs, final status not `SKIPPED`), newest first.
+Synthetic tests can be fetched by id. `404` if the test doesn't exist.
 
-### `GET /failures/clusters?window=30&includeSynthetic=false`
+### `GET /failures/clusters?window=30&includeSynthetic=false&limit=50`
 
 The list of signatures seen in the window, sorted by `attempts` desc, with the same fields as `overview.topClusters` plus
 `tests: [{ testId, className, methodName, attempts }]`.
@@ -190,6 +194,7 @@ The list of signatures seen in the window, sorted by `attempts` desc, with the s
 ### `GET /runs?page=0&size=20` and `GET /runs/{runUuid}`
 
 Run metadata plus counts: `{ runUuid, trigger, gitSha, branch, startedAt, finishedAt, tests, passed, failed, skipped, flakyPassed, attempts }`.
+The list is newest first and includes local runs (it's a log, not a metric).
 `404` for an unknown `runUuid`.
 
 ## 4. Server-side processing during ingest ([ADR-0003](adr/0003-server-side-fingerprinting.md))

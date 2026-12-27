@@ -76,6 +76,18 @@ Reading: "with 95% confidence, B's true flake rate is at least 7%." It's compute
 > SQL gotcha: `sqrt()` returns `double precision`, and `round(x, 3)` only accepts `numeric`.
 > Round with `round((...)::numeric, 3)`, or round in Java.
 
+## Implementation
+
+- SQL: `flakyradar-api/src/main/resources/sql/test-metrics.sql` (one CTE per step above), returned by `GET /tests`,
+  `/tests/{id}` and `/overview`. Classification and Wilson are computed in SQL so the list can be filtered, sorted
+  and paged in the database; rates are rounded to 3 decimals only in the JSON response.
+- Tests: `AnalyticsApiTest` asserts every metric and class on hand-computed fixture histories (including the worked
+  example above). Mutation checks confirmed the tests catch a wrong rule order, counting local runs, and ordering
+  flips by insertion instead of start time.
+- Performance (`ReadPerformanceTest`, 200 tests × 400 CI runs ≈ 84,000 attempts, median of 7 after warm-up, on the
+  dev laptop): metrics SQL 302 → 56 ms after [ADR-0012](adr/0012-per-test-window-index.md); slowest endpoint 93 ms;
+  the limit is 300 ms.
+
 ## 5. Ground-truth validation
 
 The suite includes **synthetic** tests (`test_case.synthetic = true`) with **known** behavior, driven by a seeded

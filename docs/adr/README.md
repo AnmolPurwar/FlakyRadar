@@ -16,3 +16,4 @@ a later ADR supersedes it instead.
 | [0009](0009-idempotent-ingest-with-request-hash.md) | Idempotent ingest with request hash | Accepted |
 | [0010](0010-junit-for-api-tests.md) | JUnit 5 for API tests, TestNG for UI tests | Accepted |
 | [0011](0011-free-tier-hosting-render-neon.md) | Free-tier hosting on Render (API) and Neon (PostgreSQL) | Accepted |
+| [0012](0012-per-test-window-index.md) | Per-test window read through an index (denormalized run start time) | Accepted |

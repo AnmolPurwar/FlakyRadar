@@ -33,7 +33,7 @@ public record IngestRequest(
             @NotBlank String className,
             @NotBlank String methodName,
             List<@NotNull String> parameters,
-            boolean synthetic,
+            Boolean synthetic,
             @NotNull @Min(1) @jakarta.validation.constraints.Max(Short.MAX_VALUE) Integer attemptNumber,
             @NotNull @Pattern(regexp = "PASSED|FAILED|SKIPPED", message = "must be one of PASSED, FAILED, SKIPPED")
             String status,
@@ -43,6 +43,14 @@ public record IngestRequest(
             String exceptionType,
             String message,
             String stackTrace) {
+
+        /**
+         * Optional, default false. A wrapper type on purpose: Jackson 3 rejects a MISSING primitive
+         * ({@code FAIL_ON_NULL_FOR_PRIMITIVES} is on by default), which would turn an optional field into a required one.
+         */
+        public boolean isSynthetic() {
+            return Boolean.TRUE.equals(synthetic);
+        }
 
         public List<String> parametersOrEmpty() {
             return parameters == null ? List.of() : parameters;

@@ -222,9 +222,9 @@ jobs:
       - name: Ingest a run into the container
         run: |
           body='{"runUuid":"'$(cat /proc/sys/kernel/random/uuid)'","trigger":"manual","startedAt":"2026-12-27T00:00:00Z","executions":[{"className":"Smoke","methodName":"image","attemptNumber":1,"status":"PASSED","startedAt":"2026-12-27T00:00:00Z","durationMs":1}]}'
-          status=$(curl -s -o /dev/null -w "%{http_code}" -H "Content-Type: application/json" \
+          status=$(curl -s -o response.json -w "%{http_code}" -H "Content-Type: application/json" \
             -H "X-API-Key: ci-image-key" --data "$body" http://localhost:10000/api/v1/runs)
-          echo "POST /api/v1/runs -> $status"; [ "$status" = 201 ]
+          echo "POST /api/v1/runs -> $status: $(cat response.json)"; [ "$status" = 201 ]
           docker stats --no-stream --format "Memory in use: {{.MemUsage}}" api
           docker exec api id
 

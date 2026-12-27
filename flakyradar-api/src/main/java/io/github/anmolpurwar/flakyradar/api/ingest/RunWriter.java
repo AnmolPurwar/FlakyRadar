@@ -55,7 +55,7 @@ public class RunWriter {
             String paramsHash = params.isEmpty() ? "" : Hashing.sha256Hex(String.join(SEPARATOR, params));
             String key = e.className() + SEPARATOR + e.methodName() + SEPARATOR + paramsHash;
             long testCaseId = testCaseIds.computeIfAbsent(key, k -> sharedRows.testCaseId(
-                    e.className(), e.methodName(), paramsHash, params.isEmpty() ? null : params.toString(), e.synthetic()));
+                    e.className(), e.methodName(), paramsHash, params.isEmpty() ? null : params.toString(), e.isSynthetic()));
 
             // Only FAILED attempts get a signature (DB CHECK); a SKIPPED attempt keeps its raw exception only
             Long signatureId = "FAILED".equals(e.status())

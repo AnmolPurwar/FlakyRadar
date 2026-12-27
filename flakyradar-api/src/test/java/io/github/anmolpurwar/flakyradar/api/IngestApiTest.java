@@ -93,6 +93,17 @@ class IngestApiTest extends ApiIntegrationTest {
         assertThat(count("test_execution")).isEqualTo(2);
     }
 
+    @Test
+    void minimalPayloadWithOnlyRequiredFieldsIsAccepted() {
+        HttpResponse<String> response = postRun("""
+                {"runUuid":"%s","trigger":"manual","startedAt":"2026-12-27T00:00:00Z",
+                 "executions":[{"className":"Smoke","methodName":"image","attemptNumber":1,"status":"PASSED",
+                                "startedAt":"2026-12-27T00:00:00Z","durationMs":1}]}""".formatted(UUID.randomUUID()));
+
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        assertThat(jdbc.sql("SELECT synthetic FROM test_case").query(Boolean.class).single()).isFalse();
+    }
+
     // --- Auth ------------------------------------------------------------------------------------------------
 
     @Test

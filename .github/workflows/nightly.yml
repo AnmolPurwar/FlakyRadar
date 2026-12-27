@@ -1,0 +1,118 @@
+# Nightly data collection: the UI suite + synthetic ground-truth tests, posted to the HOSTED API (Render + Neon).
+#
+# Each night adds one run per test to the history that the flakiness metrics need (docs/metrics.md).
+# Setup (GitHub secrets FLAKYRADAR_API_URL and FLAKYRADAR_API_KEY): docs/deployment.md.
+#
+# Note: GitHub pauses scheduled workflows after 60 days without repository activity. Re-enable it from the
+# Actions tab, or run it manually (workflow_dispatch).
+
+name: nightly
+
+on:
+  schedule:
+    # 02:17 UTC (07:47 IST). Not on the hour: GitHub delays or drops jobs at busy full-hour slots.
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false   # never kill a run halfway; it would leave a gap in the history
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    name: Nightly run -> hosted API
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      selenium:
+        image: selenium/standalone-chrome:4.55.0-20261212
+        ports:
+          - 4444:4444
+        env:
+          SE_NODE_MAX_SESSIONS: "4"
+          SE_NODE_OVERRIDE_MAX_SESSIONS: "true"
+        options: >-
+          --shm-size=2g
+
+    env:
+      FLAKYRADAR_API_URL: ${{ secrets.FLAKYRADAR_API_URL }}
+      FLAKYRADAR_API_KEY: ${{ secrets.FLAKYRADAR_API_KEY }}
+
+    steps:
+      - name: Check the secrets are configured
+        run: |
+          if [ -z "$FLAKYRADAR_API_URL" ] || [ -z "$FLAKYRADAR_API_KEY" ]; then
+            echo "::error::Set the repository secrets FLAKYRADAR_API_URL and FLAKYRADAR_API_KEY (docs/deployment.md)"
+            exit 1
+          fi
+
+      - name: Wake up the hosted API
+        # Render's free tier sleeps after 15 idle minutes and takes about a minute to start; Neon's database also
+        # sleeps. Waking it now means the test results aren't sent into a cold start.
+        run: |
+          start=$(date +%s)
+          for i in $(seq 1 40); do
+            if curl -fs --max-time 20 "$FLAKYRADAR_API_URL/actuator/health" | grep -q '"UP"'; then
+              echo "API is up after $(( $(date +%s) - start ))s"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Hosted API not healthy after $(( $(date +%s) - start ))s"; exit 1
+
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build and test flakyradar-client
+        run: ./mvnw -B install -pl flakyradar-client -am
+
+      - name: Wait for Selenium Grid
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:4444/status | grep -q '"ready": *true'; then echo "Grid is ready"; exit 0; fi
+            sleep 2
+          done
+          echo "Grid did not become ready in 60s"; exit 1
+
+      - name: Run UI + synthetic tests (results posted to the hosted API)
+        env:
+          FR_GRID_URL: http://localhost:4444
+        # Test failures don't stop Maven here: synthetic tests fail on purpose. The next step decides.
+        run: >-
+          ./mvnw -B verify -pl e2e-tests
+          -Dtestng.suite=src/test/resources/testng-nightly.xml
+          -Dmaven.test.failure.ignore=true
+          -Dflakyradar.synthetic-seed=${{ github.run_id }}
+
+      - name: Fail only on real test failures
+        run: bash scripts/check-real-failures.sh e2e-tests/target/flakyradar-results
+
+      - name: Check the run reached the hosted API
+        # The client never fails the build when the API is down (it logs a warning and keeps the file),
+        # so check explicitly: GET the run back by its id.
+        run: |
+          file=$(ls e2e-tests/target/flakyradar-results/run-*.json)
+          uuid=$(jq -r .runUuid "$file")
+          curl -fsS --max-time 60 "$FLAKYRADAR_API_URL/api/v1/runs/$uuid" | tee summary.json; echo
+          echo "### Nightly run stored" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '"Run `\(.runUuid)`: \(.tests) tests, \(.attempts) attempts, \(.failed) failed, \(.flakyPassed) passed only after a retry"' \
+            summary.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload FlakyRadar run report
+        # Kept 30 days: if the API was unreachable, the run can be re-sent from this file (same bytes = idempotent)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: flakyradar-results-nightly
+          path: e2e-tests/target/flakyradar-results/*.json
+          if-no-files-found: warn
+          retention-days: 30

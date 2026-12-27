@@ -13,7 +13,7 @@ signature, and shows the results in a small dashboard. Test target: [SauceDemo](
 > PostgreSQL, and the workflow checks the stored rows. Done: design docs (Phase 0), Selenium framework (Phase 1),
 > CI on Selenium Grid with the Allure report on GitHub Pages (Phase 2), `flakyradar-client` attempt-level
 > recording with retries (Phase 3), Flyway schema + idempotent ingest API (Phase 4).
-> Next: hosting + nightly runs (Phase 5).
+> In progress: hosting on Render + Neon with nightly runs (Phase 5, [deployment guide](docs/deployment.md)).
 
 ## Why attempt-level data matters
 

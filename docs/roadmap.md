@@ -57,7 +57,12 @@ Approach: **thin vertical slice first**, then widen. CI starts early so nightly 
 
 ### Phase 5: Hosting + nightly
 - API deployed to Render (Dockerfile), Neon Postgres, nightly workflow, synthetic flaky tests, secrets in GitHub.
+- Setup guide: [deployment.md](deployment.md). Decision: [ADR-0011](adr/0011-free-tier-hosting-render-neon.md).
 - **Done when:**
+  - [x] Synthetic ground-truth tests (metrics.md §5) with reproducible per-run seeds; run only in the nightly suite
+  - [x] API Docker image builds and passes a smoke test in CI under free-tier limits (0.1 CPU, 512 MB)
+  - [x] Nightly workflow: wakes the API, posts results, fails only on real test failures, verifies the run was stored
+  - [ ] Render + Neon set up, first nightly run stored in the hosted DB
   - [ ] **7 consecutive nightly runs** ingested into the hosted DB with no manual steps
   - [ ] No secrets in the repo (API key and DB URL only as GitHub/Render secrets)
 

@@ -3,7 +3,10 @@
 #   SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD, FLAKYRADAR_API_KEY.
 
 server:
-  port: 8085
+  # Hosting platforms (Render) tell the app its port through $PORT; 8085 locally (8080 is taken on the dev laptop)
+  port: ${PORT:8085}
+  # Finish in-flight requests before stopping when the platform redeploys or spins the service down
+  shutdown: graceful
 
 spring:
   application:

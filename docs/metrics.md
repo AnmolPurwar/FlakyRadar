@@ -88,6 +88,12 @@ random generator that's independent per run:
 | 1 test | fails an attempt with p = 0.40 | FLAKY |
 | 1 test | always fails | BROKEN |
 
+Implemented in `e2e-tests/.../synthetic/SyntheticFlakinessTest.java` (no browser). Each attempt's pass/fail is a
+pure function of **(run seed, test name, attempt number)**, so the outcome doesn't depend on thread scheduling, and
+a run can be replayed exactly with `-Dflakyradar.synthetic-seed=<seed>`. The nightly workflow uses the GitHub run id
+as the seed. Over 100,000 seeds, the measured per-attempt failure rates were 0.147–0.151 for p = 0.15 and 0.401 for
+p = 0.40, and two failures in a row occurred at p² (attempts are independent).
+
 After ≥ 30 nightly runs:
 - **Precision (FLAKY)** = truly flaky tests labelled FLAKY / all tests labelled FLAKY
 - **Recall (FLAKY)** = truly flaky tests labelled FLAKY / all truly flaky tests

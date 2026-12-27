@@ -15,3 +15,4 @@ a later ADR supersedes it instead.
 | [0008](0008-allure-for-per-run-reports.md) | Allure for per-run reports | Accepted |
 | [0009](0009-idempotent-ingest-with-request-hash.md) | Idempotent ingest with request hash | Accepted |
 | [0010](0010-junit-for-api-tests.md) | JUnit 5 for API tests, TestNG for UI tests | Accepted |
+| [0011](0011-free-tier-hosting-render-neon.md) | Free-tier hosting on Render (API) and Neon (PostgreSQL) | Accepted |

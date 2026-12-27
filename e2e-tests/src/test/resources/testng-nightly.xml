@@ -1,0 +1,38 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Nightly suite (.github/workflows/nightly.yml): the normal UI suite PLUS the synthetic ground-truth tests
+  (docs/metrics.md §5). All results go into ONE run, so every night adds one data point for every test.
+
+  The synthetic tests fail on purpose (brokenAlwaysFails always does), so the nightly workflow ignores test
+  failures in Maven and instead fails only when a REAL (non-synthetic) test's final attempt failed
+  (scripts/check-real-failures.sh).
+-->
+<suite name="FlakyRadar Nightly" parallel="methods" thread-count="4">
+
+    <listeners>
+        <listener class-name="io.github.anmolpurwar.flakyradar.client.FlakyRadarListener"/>
+    </listeners>
+
+    <test name="SauceDemo UI">
+        <groups>
+            <run>
+                <exclude name="demo-failure"/>
+            </run>
+        </groups>
+        <packages>
+            <package name="io.github.anmolpurwar.flakyradar.e2e.tests"/>
+        </packages>
+    </test>
+
+    <test name="Synthetic ground truth">
+        <classes>
+            <class name="io.github.anmolpurwar.flakyradar.e2e.synthetic.SyntheticFlakinessTest"/>
+        </classes>
+    </test>
+
+    <test name="Architecture rules">
+        <classes>
+            <class name="io.github.anmolpurwar.flakyradar.e2e.arch.NoSleepRuleTest"/>
+        </classes>
+    </test>
+</suite>

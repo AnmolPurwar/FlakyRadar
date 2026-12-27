@@ -122,6 +122,17 @@ jobs:
           [ "$(psql -tAc "SELECT count(*) FROM test_execution")" = "$attempts" ] || { echo "replay stored rows"; exit 1; }
           echo "M1 OK: 1 run, $attempts attempts stored; replay was idempotent"
 
+      - name: Self-test the nightly failure check
+        # scripts/check-real-failures.sh decides whether the nightly run is red; prove both of its outcomes here
+        run: |
+          bash scripts/check-real-failures.sh e2e-tests/target/flakyradar-results
+          mkdir -p /tmp/broken
+          jq '.executions[0].status = "FAILED"' e2e-tests/target/flakyradar-results/run-*.json > /tmp/broken/run-x.json
+          if bash scripts/check-real-failures.sh /tmp/broken; then
+            echo "::error::the check missed a real failure"; exit 1
+          fi
+          echo "Check correctly reported the planted real failure"
+
       - name: Upload API log
         if: failure()
         uses: actions/upload-artifact@v7
@@ -164,6 +175,62 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: site
+
+  api-image:
+    # Builds the API's Docker image (what Render deploys) and runs it with Render free-tier limits
+    # (0.1 CPU, 512 MB), so a broken or too-slow image is caught here, not in production.
+    name: API Docker image under free-tier limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: flakyradar
+          POSTGRES_PASSWORD: flakyradar
+          POSTGRES_DB: flakyradar
+        options: >-
+          --health-cmd "pg_isready -U flakyradar"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -f flakyradar-api/Dockerfile -t flakyradar-api:ci .
+
+      - name: Run with 0.1 CPU and 512 MB, like Render's free tier
+        run: |
+          docker run -d --name api --network host --cpus 0.1 --memory 512m \
+            -e PORT=10000 -e FLAKYRADAR_API_KEY=ci-image-key \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/flakyradar \
+            flakyradar-api:ci
+          start=$(date +%s)
+          for i in $(seq 1 120); do
+            if curl -fs http://localhost:10000/actuator/health | grep -q '"UP"'; then
+              echo "Healthy after $(( $(date +%s) - start ))s on 0.1 CPU"; exit 0
+            fi
+            sleep 2
+          done
+          echo "Not healthy after 240s"; docker logs api; exit 1
+
+      - name: Ingest a run into the container
+        run: |
+          body='{"runUuid":"'$(cat /proc/sys/kernel/random/uuid)'","trigger":"manual","startedAt":"2026-12-27T00:00:00Z","executions":[{"className":"Smoke","methodName":"image","attemptNumber":1,"status":"PASSED","startedAt":"2026-12-27T00:00:00Z","durationMs":1}]}'
+          status=$(curl -s -o /dev/null -w "%{http_code}" -H "Content-Type: application/json" \
+            -H "X-API-Key: ci-image-key" --data "$body" http://localhost:10000/api/v1/runs)
+          echo "POST /api/v1/runs -> $status"; [ "$status" = 201 ]
+          docker stats --no-stream --format "Memory in use: {{.MemUsage}}" api
+          docker exec api id
+
+      - name: Container log
+        if: always()
+        run: docker logs api 2>&1 | tail -40 || true
 
   publish-report:
     name: Publish Allure report

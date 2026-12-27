@@ -19,6 +19,10 @@ Conventions:
 | `POST /runs` | Header `X-API-Key: <key>`. The key comes from the environment variable `FLAKYRADAR_API_KEY`, set in CI as a GitHub secret. Compared in constant time. |
 | All `GET` endpoints | None. They serve read-only demo data to the dashboard. |
 
+**CORS:** browsers may call `GET`/`HEAD` on `/api/**` from the origins in `flakyradar.cors.allowed-origins`
+(env `FLAKYRADAR_CORS_ALLOWED_ORIGINS`, comma-separated; default `https://anmolpurwar.github.io` and
+`http://localhost:5173`). Other origins, and any cross-origin `POST`, get `403`. Preflights are cacheable for 1 hour.
+
 ## 2. `POST /runs`: ingest one run
 
 One request per suite run, sent by `flakyradar-client` at the end of the suite.

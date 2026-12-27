@@ -38,6 +38,11 @@ flakyradar:
   fingerprint:
     app-packages:
       - io.github.anmolpurwar.flakyradar.e2e
+  # Browser origins that may read the API: the dashboard (GitHub Pages) and the local Vite dev server
+  cors:
+    allowed-origins:
+      - https://anmolpurwar.github.io
+      - http://localhost:5173
   # Flakiness classification (docs/metrics.md §3)
   metrics:
     window: 30                  # each test's latest N CI runs

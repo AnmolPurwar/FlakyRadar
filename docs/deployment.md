@@ -51,6 +51,11 @@ In PowerShell (each command asks you to paste the value; it isn't shown or saved
 # paste: the key copied from Render
 ```
 
+The same `FLAKYRADAR_API_URL` secret is used when CI builds the dashboard: after setting it, re-run the e2e
+workflow on `main` (or push) so the published dashboard points at the API. Until then the site says
+"Not connected to an API yet". If you host the dashboard somewhere else, add its origin on Render as
+`FLAKYRADAR_CORS_ALLOWED_ORIGINS` (comma-separated, replaces the defaults).
+
 ## 4. First run
 
 ```powershell

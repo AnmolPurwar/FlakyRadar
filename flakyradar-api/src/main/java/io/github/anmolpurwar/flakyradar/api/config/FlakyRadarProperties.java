@@ -22,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
  * @param stackTraceMaxBytes stack traces are truncated to this many UTF-8 bytes (docs/schema.md)
  * @param fingerprint        failure fingerprinting settings
  * @param metrics            flakiness window and classification thresholds (docs/metrics.md §3)
+ * @param cors               browser origins allowed to call the read endpoints (the dashboard)
  */
 @Validated
 @ConfigurationProperties("flakyradar")
@@ -30,7 +31,8 @@ public record FlakyRadarProperties(
         @DefaultValue("5242880") int maxPayloadBytes,
         @DefaultValue("8192") int stackTraceMaxBytes,
         @DefaultValue Fingerprint fingerprint,
-        @DefaultValue @Valid Metrics metrics) {
+        @DefaultValue @Valid Metrics metrics,
+        @DefaultValue Cors cors) {
 
     /**
      * @param appPackages the stack frame used in the fingerprint is the first one whose class starts with one of these
@@ -51,5 +53,11 @@ public record FlakyRadarProperties(
             @DefaultValue("5") @Min(1) int brokenStreak,
             @DefaultValue("0.05") @DecimalMin("0.0") @DecimalMax("1.0") double flakeRateThreshold,
             @DefaultValue("0.10") @DecimalMin("0.0") @DecimalMax("1.0") double flipRateThreshold) {
+    }
+
+    /**
+     * @param allowedOrigins exact origins (scheme + host + port) whose pages may READ the API from a browser
+     */
+    public record Cors(@DefaultValue("http://localhost:5173") List<String> allowedOrigins) {
     }
 }

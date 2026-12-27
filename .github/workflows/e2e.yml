@@ -4,7 +4,8 @@
 # 2. Starts the API against a PostgreSQL service container, with a one-time random API key.
 # 3. Runs the Selenium tests on Selenium Grid (ADR-0006); flakyradar-client posts every attempt to the API.
 # 4. Checks the rows in PostgreSQL and that a replay is idempotent: the milestone M1 proof, on every push.
-# 5. On pushes to main, publishes the Allure report to GitHub Pages (ADR-0008).
+# 5. Lints, tests and builds the React dashboard.
+# 6. On pushes to main, publishes GitHub Pages: the dashboard at the root, the Allure report at /allure/ (ADR-0008).
 
 name: e2e
 
@@ -165,16 +166,58 @@ jobs:
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           if [ -d e2e-tests/target/allure-results ]; then
-            bash scripts/allure-report.sh site
+            bash scripts/allure-report.sh allure-site
           else
             echo "No Allure results (the build failed before the tests ran)"
           fi
 
-      - name: Upload report for GitHub Pages
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('site/index.html') != ''
-        uses: actions/upload-pages-artifact@v5
+      - name: Upload Allure report for the Pages site
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('allure-site/index.html') != ''
+        uses: actions/upload-artifact@v7
         with:
-          path: site
+          name: allure-site
+          path: allure-site
+          retention-days: 1
+
+  dashboard:
+    name: Dashboard (lint, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install (exact versions from package-lock.json)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Component tests (fake API with MSW)
+        run: npm test
+
+      - name: Build
+        env:
+          # The hosted API's address (Phase 5). Empty until set: the site then says it isn't connected yet.
+          VITE_API_URL: ${{ secrets.FLAKYRADAR_API_URL }}
+        run: |
+          [ -n "$VITE_API_URL" ] || echo "::warning::FLAKYRADAR_API_URL is not set: the dashboard will show 'not connected'"
+          npm run build
+
+      - name: Upload dashboard build
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-dist
+          path: dashboard/dist
+          retention-days: 1
 
   api-image:
     # Builds the API's Docker image (what Render deploys) and runs it with Render free-tier limits
@@ -232,11 +275,14 @@ jobs:
         if: always()
         run: docker logs api 2>&1 | tail -40 || true
 
-  publish-report:
-    name: Publish Allure report
-    needs: test
-    # Publish even when tests fail: a failing run's report is the one you most want to see
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result != 'cancelled'
+  publish-site:
+    name: Publish dashboard + Allure report to GitHub Pages
+    needs: [test, dashboard]
+    # Publish even when the UI tests fail (a failing run's report is the one you most want to see), but only with a
+    # dashboard that passed its own tests
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.dashboard.result == 'success' && needs.test.result != 'cancelled'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -245,5 +291,29 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - name: Download dashboard (site root)
+        uses: actions/download-artifact@v8
+        with:
+          name: dashboard-dist
+          path: site
+
+      - name: Download Allure report (/allure/)
+        id: allure
+        continue-on-error: true # no report when the build failed before the tests ran
+        uses: actions/download-artifact@v8
+        with:
+          name: allure-site
+          path: site/allure
+
+      - name: Placeholder when there is no Allure report
+        if: steps.allure.outcome != 'success'
+        run: |
+          mkdir -p site/allure
+          echo '<!doctype html><title>No report</title><p>No Allure report for the latest build: it failed before the tests ran. <a href="../">Back to the dashboard</a></p>' > site/allure/index.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
       - id: deploy
         uses: actions/deploy-pages@v5

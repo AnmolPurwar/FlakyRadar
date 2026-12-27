@@ -1,7 +1,8 @@
 # FlakyRadar
 
 [![e2e](https://github.com/AnmolPurwar/FlakyRadar/actions/workflows/e2e.yml/badge.svg)](https://github.com/AnmolPurwar/FlakyRadar/actions/workflows/e2e.yml)
-[![Allure report](https://img.shields.io/badge/Allure-latest%20report-orange)](https://anmolpurwar.github.io/FlakyRadar/)
+[![Dashboard](https://img.shields.io/badge/dashboard-live-blue)](https://anmolpurwar.github.io/FlakyRadar/)
+[![Allure report](https://img.shields.io/badge/Allure-latest%20report-orange)](https://anmolpurwar.github.io/FlakyRadar/allure/)
 
 **Intelligent Selenium test health and flakiness analytics.**
 
@@ -14,8 +15,9 @@ signature, and shows the results in a small dashboard. Test target: [SauceDemo](
 > CI on Selenium Grid with the Allure report on GitHub Pages (Phase 2), `flakyradar-client` attempt-level
 > recording with retries (Phase 3), Flyway schema + idempotent ingest API (Phase 4).
 > Analytics API done (Phase 6): flake rate, flip rate, hard-failure rate, retry cost, classification and
-> Wilson ranking, all verified against hand-computed fixtures. Waiting on: Render + Neon setup so nightly data
-> accumulates (Phase 5, [deployment guide](docs/deployment.md)). Next: dashboard (Phase 7).
+> Wilson ranking, all verified against hand-computed fixtures. Dashboard done (Phase 7): overview, test list and
+> per-test attempt timeline on [GitHub Pages](https://anmolpurwar.github.io/FlakyRadar/). Waiting on: Render + Neon
+> setup so nightly data accumulates and the dashboard shows it (Phase 5, [deployment guide](docs/deployment.md)).
 
 ## Why attempt-level data matters
 
@@ -65,7 +67,7 @@ Mark ground-truth flaky tests with `@Synthetic` so they're excluded from real me
 | `flakyradar-client/` | Reusable TestNG library: retry analyzer + listener, one JSON batch per run |
 | `e2e-tests/` | Selenium + TestNG suite against SauceDemo |
 | `flakyradar-api/` | Spring Boot ingest + analytics API (port 8085), Flyway, PostgreSQL |
-| `dashboard/` | React + Vite + TypeScript dashboard (Phase 7) |
+| `dashboard/` | React + Vite + TypeScript dashboard on GitHub Pages ([README](dashboard/README.md)) |
 | `docker/` | Compose files for Selenium Grid and services, used in CI |
 | `scripts/` | Helper scripts |
 | `docs/` | Architecture, schema, API contract, metrics, roadmap, ADRs |
@@ -103,6 +105,10 @@ mvnw.cmd test -pl e2e-tests
 
 Flyway creates the tables on startup. API tests (`mvnw.cmd test -pl flakyradar-api`) need no database: they start
 an embedded PostgreSQL 16.
+
+**Dashboard (local):** with the API running as above, see [dashboard/README.md](dashboard/README.md)
+(`npm run dev` → http://localhost:5173). `scripts/demo-data.sql` fills a local database with 40 days of realistic
+history for trying it out.
 
 **Reporting demo:** a deliberately failing test (excluded by default) shows the screenshot-on-failure attachment:
 `mvnw.cmd clean test -pl e2e-tests -Dtestng.suite=src/test/resources/testng-demo-failure.xml`

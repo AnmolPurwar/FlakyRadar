@@ -76,9 +76,9 @@ Approach: **thin vertical slice first**, then widen. CI starts early so nightly 
 ### Phase 7: Dashboard
 - React + Vite + TypeScript: Overview (KPIs + top clusters), Flaky tests, Test detail.
 - **Done when:**
-  - [ ] All 3 pages render live hosted data
-  - [ ] Loading, empty and error states are handled
-  - [ ] Deployed and linked from the README
+  - [ ] All 3 pages render live hosted data (verified against a local API with demo data; hosted data waits on Phase 5)
+  - [x] Loading, empty and error states are handled (component tests for each page, MSW fake API)
+  - [x] Deployed and linked from the README (GitHub Pages root; Allure moved to `/allure/`, [ADR-0013](adr/0013-dashboard-stack-and-hosting.md))
 
 ### Phase 8: Polish
 - **Done when:**
